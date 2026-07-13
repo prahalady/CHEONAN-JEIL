@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>천안제일고 AI 프롬프트 라이브러리</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F5F6EF;
+    --paper-deep:#EEF0E4;
+    --line:#DDE2D2;
+    --ink:#20281C;
+    --ink-soft:#5C6553;
+    --card:#FFFFFF;
+
+    --farm:#3F7D4F;      --farm-soft:#E6F1E6;   --farm-line:#BFDCC1;
+    --pet:#BE7A2C;       --pet-soft:#F7EEDB;    --pet-line:#E7CE9E;
+    --food:#2C6E7F;      --food-soft:#E3EEF0;   --food-line:#B7D6DC;
+    --game:#6B5CA0;      --game-soft:#ECE8F5;   --game-line:#CFC5E8;
+    --common:#35507A;    --common-soft:#E6EBF3; --common-line:#B9C7DE;
+
+    --radius:14px;
+    --shadow: 0 1px 2px rgba(32,40,28,0.06), 0 8px 24px rgba(32,40,28,0.05);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 28px 28px;
+    background-attachment: fixed;
+    color:var(--ink);
+    font-family:'Inter', sans-serif;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  ::selection{ background: var(--game-soft); }
+
+  .wrap{ max-width:1180px; margin:0 auto; padding: 36px 20px 90px; }
+
+  /* ---------- HEADER ---------- */
+  header.top{
+    background: var(--card);
+    border:1px solid var(--line);
+    border-radius: 20px;
+    padding: 30px 32px 26px;
+    box-shadow: var(--shadow);
+    position:relative;
+    overflow:hidden;
+  }
+  header.top::before{
+    content:"";
+    position:absolute; top:0; left:0; right:0; height:6px;
+    background: repeating-linear-gradient(90deg,
+      var(--farm) 0 40px, var(--pet) 40px 80px, var(--food) 80px 120px, var(--game) 120px 160px, var(--common) 160px 200px);
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12.5px;
+    letter-spacing:0.06em;
+    color: var(--ink-soft);
+    text-transform:uppercase;
+    margin: 4px 0 10px;
+  }
+  h1{
+    font-family:'Sora', sans-serif;
+    font-weight:800;
+    font-size: clamp(28px, 4vw, 40px);
+    letter-spacing:-0.02em;
+    margin:0 0 8px;
+  }
+  h1 span{ color:var(--farm); }
+  .sub{
+    color:var(--ink-soft);
+    font-size:15px;
+    max-width: 640px;
+    margin:0 0 22px;
+  }
+
+  .toolbar{
+    display:flex; flex-wrap:wrap; gap:10px; align-items:center;
+  }
+  .search{
+    flex:1 1 260px;
+    display:flex; align-items:center; gap:8px;
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding: 10px 14px;
+  }
+  .search input{
+    border:none; background:transparent; outline:none;
+    font-family:'Inter',sans-serif; font-size:14.5px; color:var(--ink); width:100%;
+  }
+  .search svg{ flex:none; opacity:0.55; }
+
+  .chip{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12.5px;
+    padding:9px 14px;
+    border-radius:9px;
+    border:1px solid var(--line);
+    background:var(--paper);
+    color:var(--ink-soft);
+    cursor:pointer;
+    white-space:nowrap;
+    transition: all .15s ease;
+  }
+  .chip:hover{ transform: translateY(-1px); }
+  .chip.active{ color:#fff; border-color:transparent; }
+  .chip[data-cat="all"].active{ background: var(--ink); }
+  .chip[data-cat="game"].active{ background: var(--game); }
+  .chip[data-cat="common"].active{ background: var(--common); }
+  .chip[data-cat="farm"].active{ background: var(--farm); }
+  .chip[data-cat="pet"].active{ background: var(--pet); }
+  .chip[data-cat="food"].active{ background: var(--food); }
+
+  /* ---------- SECTIONS ---------- */
+  .section{ margin-top: 44px; }
+  .section-head{
+    display:flex; align-items:baseline; gap:12px; margin-bottom:18px;
+    padding-bottom:10px; border-bottom: 2px solid var(--line);
+  }
+  .section-head .tag{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11.5px; font-weight:600; letter-spacing:0.05em;
+    padding:4px 10px; border-radius:6px; color:#fff;
+  }
+  .section-head h2{
+    font-family:'Sora', sans-serif; font-size:21px; font-weight:700; margin:0;
+  }
+  .section-head .count{
+    margin-left:auto; font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--ink-soft);
+  }
+
+  .section.game .tag{ background:var(--game); }
+  .section.common .tag{ background:var(--common); }
+  .section.farm .tag{ background:var(--farm); }
+  .section.pet .tag{ background:var(--pet); }
+  .section.food .tag{ background:var(--food); }
+
+  .grid{
+    display:grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap:18px;
+  }
+
+  /* ---------- CARD ---------- */
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px 20px 18px;
+    display:flex; flex-direction:column;
+    position:relative;
+  }
+  .card::before{
+    content:"";
+    position:absolute; left:0; top:18px; bottom:18px; width:4px; border-radius:4px;
+  }
+  .section.game .card::before{ background:var(--game); }
+  .section.common .card::before{ background:var(--common); }
+  .section.farm .card::before{ background:var(--farm); }
+  .section.pet .card::before{ background:var(--pet); }
+  .section.food .card::before{ background:var(--food); }
+
+  .card-title-row{ display:flex; align-items:flex-start; gap:10px; margin-bottom:10px; padding-left:8px;}
+  .card-num{
+    font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--ink-soft);
+    padding-top:3px;
+  }
+  .card h3{
+    font-family:'Sora',sans-serif; font-size:16.5px; font-weight:700; margin:0; letter-spacing:-0.01em;
+  }
+
+  .tech-tags{ display:flex; flex-wrap:wrap; gap:6px; margin: 2px 0 10px 8px; }
+  .tech-tag{
+    font-size:11px; font-family:'JetBrains Mono',monospace;
+    padding:3px 8px; border-radius:20px;
+    border:1px solid var(--line);
+    color: var(--ink-soft);
+  }
+  .section.game .tech-tag{ background:var(--game-soft); border-color:var(--game-line); color:#3f3572;}
+  .section.common .tech-tag{ background:var(--common-soft); border-color:var(--common-line); color:#233a5e;}
+  .section.farm .tech-tag{ background:var(--farm-soft); border-color:var(--farm-line); color:#245530;}
+  .section.pet .tech-tag{ background:var(--pet-soft); border-color:var(--pet-line); color:#7a4d16;}
+  .section.food .tech-tag{ background:var(--food-soft); border-color:var(--food-line); color:#1b4a56;}
+
+  .desc{
+    font-size:13.5px; color:var(--ink-soft); margin:0 0 12px 8px; line-height:1.5;
+  }
+
+  .block-label{
+    font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:600;
+    letter-spacing:0.04em; text-transform:uppercase; color:var(--ink-soft);
+    margin: 0 0 6px 8px; display:flex; align-items:center; justify-content:space-between; padding-right:0;
+  }
+
+  pre.prompt-box{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12.3px;
+    background: var(--paper-deep);
+    border:1px dashed var(--line);
+    border-radius:10px;
+    padding: 12px 12px;
+    white-space:pre-wrap;
+    word-break:break-word;
+    color:#2b3327;
+    margin: 0 0 12px 8px;
+    max-height: 210px;
+    overflow-y:auto;
+    position:relative;
+  }
+
+  .copy-btn{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    border:1px solid var(--line);
+    background:#fff;
+    border-radius:7px;
+    padding:4px 9px;
+    cursor:pointer;
+    color:var(--ink-soft);
+    transition: all .12s ease;
+  }
+  .copy-btn:hover{ background:var(--ink); color:#fff; border-color:var(--ink); }
+  .copy-btn.copied{ background:var(--farm); color:#fff; border-color:var(--farm); }
+
+  .toggle-examples{
+    margin: 4px 8px 0;
+    align-self:flex-start;
+    background:none;
+    border:none;
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;
+    color: var(--ink);
+    font-weight:600;
+    cursor:pointer;
+    padding:6px 0;
+    display:flex; align-items:center; gap:6px;
+  }
+  .toggle-examples .arrow{ transition: transform .18s ease; display:inline-block; }
+  .toggle-examples.open .arrow{ transform: rotate(90deg); }
+
+  .examples{
+    display:none;
+    margin-top:10px;
+    padding-top:12px;
+    border-top:1px dashed var(--line);
+  }
+  .examples.show{ display:block; }
+  .example-block{ margin-bottom:14px; }
+  .example-block:last-child{ margin-bottom:0; }
+
+  footer.foot{
+    text-align:center;
+    margin-top:60px;
+    color: var(--ink-soft);
+    font-size:12.5px;
+    font-family:'JetBrains Mono',monospace;
+  }
+
+  .hidden{ display:none !important; }
+
+  @media (max-width: 640px){
+    .wrap{ padding:20px 12px 60px; }
+    header.top{ padding:22px 18px 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="eyebrow">CHEONAN-JEIL HIGH SCHOOL // GENERATIVE AI TOOLKIT</div>
+    <h1>천안제일고 <span>AI 프롬프트</span> 라이브러리</h1>
+    <p class="sub">스마트팜과 · 반려동물과 · 바이오식품과 학생을 위한 Gemini 활용 프롬프트 모음집입니다. 게임 제작부터 수업·실습·진로·포트폴리오까지, 프롬프트 기법과 프레임워크를 적용해 바로 복사해서 쓸 수 있게 정리했습니다.</p>
+
+    <div class="toolbar">
+      <div class="search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="searchInput" type="text" placeholder="프롬프트, 학과, 기법으로 검색... (예: 역할부여, 진로, 두더지)">
+      </div>
+      <button class="chip active" data-cat="all">전체</button>
+      <button class="chip" data-cat="game">🎮 게임 제작</button>
+      <button class="chip" data-cat="common">🧩 공통 학습</button>
+      <button class="chip" data-cat="farm">🌱 스마트팜과</button>
+      <button class="chip" data-cat="pet">🐾 반려동물과</button>
+      <button class="chip" data-cat="food">🧪 바이오식품과</button>
+    </div>
+  </header>
+
+  <div id="sections"></div>
+
+  <footer class="foot">CHEONAN-JEIL HS · PROMPT LIBRARY v1.0 · MAIN TOOL : GEMINI</footer>
+</div>
+
+<script>
+const DATA = [
+  {
+    key: "game", title: "🎮 게임 제작 (바이브 코딩)", color: "game",
+    items: [
+      {
+        name: "두더지 잡기 게임",
+        tags: ["역할부여","출력형식 지정","단계적 사고"],
+        desc: "라포 형성용 미니게임. 규칙 1개 + 즉각 피드백으로 짧은 시간 안에 완성 가능.",
+        template:
+`너는 초보자도 이해하기 쉽게 코드를 짜주는 친절한 코딩 선생님이야.
+HTML, CSS, JavaScript를 한 파일에 담아서 "두더지 잡기 게임"을 만들어줘.
+
+- [격자 크기]개의 구멍을 화면에 보여줘
+- [출현 간격]초 랜덤 간격으로 무작위 구멍에서 두더지가 튀어나와
+- 두더지가 나온 구멍을 클릭하면 점수 +1
+- 제한시간 [제한시간]초 타이머를 화면 상단에 보여줘
+- 시간이 끝나면 "게임 종료! 최종 점수: OO점" 메시지와 "다시하기" 버튼을 보여줘
+- [원하는 분위기/색상]으로 디자인해줘`,
+        basic:
+`너는 초보자도 이해하기 쉽게 코드를 짜주는 친절한 코딩 선생님이야.
+HTML, CSS, JavaScript를 한 파일에 담아서 "두더지 잡기 게임"을 만들어줘.
+
+- 3x3 격자(9개의 구멍)를 화면에 보여줘
+- 0.8~1.5초 랜덤 간격으로 무작위 구멍에서 두더지가 튀어나와
+- 두더지가 나온 구멍을 클릭하면 점수 +1, 못 맞추면 두더지는 사라져
+- 제한시간 30초 타이머를 화면 상단에 보여줘
+- 시간이 끝나면 "게임 종료! 최종 점수: OO점" 메시지와 "다시하기" 버튼을 보여줘
+- 귀엽고 아기자기한 색상(파스텔톤)으로 디자인해줘`,
+        extra:
+`너는 초보자도 이해하기 쉽게 코드를 짜주는 친절한 코딩 선생님이야.
+HTML, CSS, JavaScript를 한 파일에 담아서 "해충 잡기 게임"을 만들어줘.
+
+- 4x4 격자(16개의 구멍)를 화면에 보여줘, 배경은 작물밭 느낌으로 초록색 계열
+- 0.5~1.2초 랜덤 간격으로 해충 아이콘이 튀어나와
+- 해충을 클릭하면 점수 +2, 실수로 벌(익충) 아이콘을 클릭하면 점수 -3
+- 제한시간 40초 타이머를 화면 상단에 보여줘
+- 시간이 끝나면 "방제 완료! 최종 점수: OO점"과 "다시하기" 버튼을 보여줘
+- 스마트팜 관련 느낌이 나도록 초록/갈색 톤으로 디자인해줘`
+      },
+      {
+        name: "반응속도 클릭 게임",
+        tags: ["역할부여","단계적 사고","출력형식 지정"],
+        desc: "신호에 반응해 클릭 속도를 측정하는 초간단 게임. 코드 구조가 짧아 수정 연습에 좋음.",
+        template:
+`HTML, CSS, JavaScript를 한 파일에 담아서 "반응속도 클릭 게임"을 만들어줘.
+
+- 화면에 큰 버튼 하나를 보여주고, 처음엔 [대기 색상] 화면을 띄워
+- [최소~최대]초 사이 랜덤한 시간이 지나면 화면이 [신호 색상]으로 바뀌면서 "지금 클릭!" 문구를 보여줘
+- 신호가 바뀐 순간부터 클릭까지 걸린 시간을 밀리초 단위로 측정해서 보여줘
+- 너무 일찍 클릭하면 "성급해요! 다시 시도" 메시지를 보여줘
+- 총 [측정 횟수]번 측정해서 평균 반응속도를 마지막에 보여줘
+- 반응속도에 따라 재미있는 등급 멘트를 보여줘`,
+        basic:
+`HTML, CSS, JavaScript를 한 파일에 담아서 "반응속도 클릭 게임"을 만들어줘.
+
+- 화면에 큰 버튼 하나를 보여주고, 처음엔 "대기 중..." 이라는 빨간색 화면을 띄워
+- 1~4초 사이 랜덤한 시간이 지나면 화면이 초록색으로 바뀌면서 "지금 클릭!" 문구를 보여줘
+- 초록색으로 바뀐 순간부터 클릭까지 걸린 시간을 밀리초 단위로 측정해서 보여줘
+- 너무 일찍 클릭하면(빨간색일 때 클릭) "성급해요! 다시 시도" 메시지를 보여줘
+- 총 5번 측정해서 평균 반응속도를 마지막에 보여줘
+- 반응속도에 따라 재미있는 등급 멘트를 보여줘 (예: 150ms 이하 "치타급 반응속도!", 300ms 이상 "나무늘보급...")`,
+        extra:
+`HTML, CSS, JavaScript를 한 파일에 담아서 "동물 반응속도 게임"을 만들어줘.
+
+- 화면에 큰 버튼 하나를 보여주고, 처음엔 "먹이 기다리는 중..." 이라는 회색 화면을 띄워
+- 1~3초 사이 랜덤한 시간이 지나면 화면이 노란색으로 바뀌면서 "간식이다! 클릭!" 문구를 보여줘
+- 노란색으로 바뀐 순간부터 클릭까지 걸린 시간을 밀리초 단위로 측정해서 보여줘
+- 너무 일찍 클릭하면 "아직이야! 다시 기다려" 메시지를 보여줘
+- 총 7번 측정해서 평균 반응속도를 마지막에 보여줘
+- 등급을 반려동물 이름으로 표현해줘 (예: 100ms 이하 "그레이하운드급!", 250ms 이상 "나무늘보급...")`
+      },
+      {
+        name: "색깔 맞추기 게임 (스트룹 효과)",
+        tags: ["역할부여","단계적 사고","구분자 태그"],
+        desc: "글자 뜻과 색을 다르게 표시해 헷갈리게 만드는 집중력 게임. 재미와 몰입도가 높음.",
+        template:
+`HTML, CSS, JavaScript를 한 파일에 담아서 "색깔 맞추기 게임"을 만들어줘.
+
+- 화면 중앙에 색깔 이름 단어를 보여주는데, 글자의 실제 색깔은 단어 뜻과 다르게 표시해줘
+- 화면 하단에 [색상 개수]개의 색깔 버튼을 보여줘
+- 사용자는 "단어의 뜻"이 아니라 "글자의 실제 색깔"과 일치하는 버튼을 클릭해야 해
+- 맞추면 점수 +1, 틀리면 점수 -1이고 바로 다음 문제로 넘어가
+- 제한시간 [제한시간]초 동안 진행하고, 시간이 끝나면 "최종 점수: OO점"을 보여줘
+- 문제가 바뀔 때마다 애니메이션 효과를 넣어줘`,
+        basic:
+`HTML, CSS, JavaScript를 한 파일에 담아서 "색깔 맞추기 게임"을 만들어줘.
+
+- 화면 중앙에 색깔 이름 단어(예: "빨강", "파랑", "노랑", "초록")를 보여주는데, 글자의 실제 색깔은 단어 뜻과 다르게 표시해줘 (예: "빨강"이라는 글자를 파란색으로 표시)
+- 화면 하단에 4개의 색깔 버튼(빨강/파랑/노랑/초록)을 보여줘
+- 사용자는 "단어의 뜻"이 아니라 "글자의 실제 색깔"과 일치하는 버튼을 클릭해야 해
+- 맞추면 점수 +1, 틀리면 점수 -1이고 바로 다음 문제로 넘어가
+- 제한시간 30초 동안 진행하고, 시간이 끝나면 "최종 점수: OO점"을 보여줘
+- 문제가 바뀔 때마다 살짝 애니메이션 효과(페이드인 등)를 넣어줘`,
+        extra:
+`HTML, CSS, JavaScript를 한 파일에 담아서 "숫자 크기 맞추기 게임(스트룹 변형)"을 만들어줘.
+
+- 화면 중앙에 숫자를 보여주는데, 숫자의 "글자 크기"와 "숫자 값"이 다르게 나오게 해줘 (예: 작은 글씨로 크게 쓴 "9")
+- 화면 하단에 "글자가 더 커요" / "숫자가 더 커요" 버튼 2개를 보여줘
+- 사용자는 실제 화면에 보이는 글자 크기 기준으로 답해야 해
+- 맞추면 점수 +1, 틀리면 점수 -1
+- 제한시간 25초 동안 진행하고, 종료 시 "최종 점수: OO점"과 등수 멘트를 보여줘
+- 문제 전환 시 살짝 확대되는 애니메이션을 넣어줘`
+      }
+    ]
+  },
+  {
+    key: "common", title: "🧩 공통 학습 지원 프롬프트", color: "common",
+    items: [
+      {
+        name: "어려운 용어 쉬운 비유로 설명하기",
+        tags: ["역할부여","Few-shot 예시제시","출력형식 지정"],
+        desc: "전공 용어를 일상 비유로 바꿔주는 프롬프트. 모든 학과 공통으로 사용 가능.",
+        template:
+`<역할>
+너는 15년 경력의 전문계고 과외 선생님이야. 공부에 흥미가 없는 학생도 이해시키는 데 특화되어 있어.
+</역할>
+
+<예시>
+입력: 광합성
+출력:
+- 한줄설명: 식물이 햇빛을 먹고 밥(에너지)을 만드는 과정
+- 비유: 예를 들면, 우리가 밥을 먹어야 힘이 나듯 식물은 햇빛을 먹어야 자라
+- 확인질문: 그럼 햇빛이 없는 밤에는 식물이 밥을 못 먹겠네, 맞아?
+</예시>
+
+<지시사항>
+아래 <용어>를 위 예시와 똑같은 형식(한줄설명/비유/확인질문)으로 설명해줘. 설명은 절대 3줄을 넘기지 마.
+</지시사항>
+
+<용어>[여기에 용어 입력]</용어>`,
+        basic:
+`<역할>
+너는 15년 경력의 전문계고 과외 선생님이야. 공부에 흥미가 없는 학생도 이해시키는 데 특화되어 있어.
+</역할>
+
+<예시>
+입력: 광합성
+출력:
+- 한줄설명: 식물이 햇빛을 먹고 밥(에너지)을 만드는 과정
+- 비유: 예를 들면, 우리가 밥을 먹어야 힘이 나듯 식물은 햇빛을 먹어야 자라
+- 확인질문: 그럼 햇빛이 없는 밤에는 식물이 밥을 못 먹겠네, 맞아?
+</예시>
+
+<지시사항>
+아래 <용어>를 위 예시와 똑같은 형식(한줄설명/비유/확인질문)으로 설명해줘. 설명은 절대 3줄을 넘기지 마.
+</지시사항>
+
+<용어>발효</용어>`,
+        extra:
+`<역할>
+너는 15년 경력의 전문계고 과외 선생님이야. 공부에 흥미가 없는 학생도 이해시키는 데 특화되어 있어.
+</역할>
+
+<예시>
+입력: 광합성
+출력:
+- 한줄설명: 식물이 햇빛을 먹고 밥(에너지)을 만드는 과정
+- 비유: 예를 들면, 우리가 밥을 먹어야 힘이 나듯 식물은 햇빛을 먹어야 자라
+- 확인질문: 그럼 햇빛이 없는 밤에는 식물이 밥을 못 먹겠네, 맞아?
+</예시>
+
+<지시사항>
+아래 <용어>를 위 예시와 똑같은 형식(한줄설명/비유/확인질문)으로 설명해줘. 설명은 절대 3줄을 넘기지 마.
+</지시사항>
+
+<용어>반려동물 사회화 시기</용어>`
+      },
+      {
+        name: "오늘 배운 내용 3줄 요약 + 암기법",
+        tags: ["단계적 사고","Few-shot 예시제시"],
+        desc: "수업/필기 내용을 붙여넣으면 요약과 암기법, 진로 연결 멘트까지 한번에 생성.",
+        template:
+`<역할>
+너는 학습법 전문 유튜버처럼 재미있게 암기 팁을 알려주는 사람이야.
+</역할>
+
+<작업순서>
+1단계: 핵심 내용을 3줄로 요약
+2단계: 두문자어나 라임을 활용한 암기법 1개 생성
+3단계: "왜 배우는지"를 진로와 연결한 한 문장 추가
+</작업순서>
+
+<수업내용>[여기에 필기/교과서 텍스트 붙여넣기]</수업내용>`,
+        basic:
+`<역할>
+너는 학습법 전문 유튜버처럼 재미있게 암기 팁을 알려주는 사람이야.
+</역할>
+
+<작업순서>
+1단계: 핵심 내용을 3줄로 요약
+2단계: 두문자어나 라임을 활용한 암기법 1개 생성 (예: "산성비 원인 = 이산화황, 질소산화물" → "이질(이산화황+질소)이 비를 오염시킨다")
+3단계: "왜 배우는지"를 진로와 연결한 한 문장 추가
+</작업순서>
+
+<수업내용>
+스마트팜의 3대 핵심 요소는 센서, 제어시스템, 데이터 분석이다. 센서는 온도·습도·조도·CO2 농도를 실시간으로 측정한다. 제어시스템은 측정된 값을 기준으로 창문 개폐, 관수, 조명을 자동으로 조절한다. 데이터 분석은 축적된 값을 바탕으로 생육 패턴을 예측하고 이상 징후를 조기에 발견한다.
+</수업내용>`,
+        extra:
+`<역할>
+너는 학습법 전문 유튜버처럼 재미있게 암기 팁을 알려주는 사람이야.
+</역할>
+
+<작업순서>
+1단계: 핵심 내용을 3줄로 요약
+2단계: 두문자어나 라임을 활용한 암기법 1개 생성
+3단계: "왜 배우는지"를 진로와 연결한 한 문장 추가
+</작업순서>
+
+<수업내용>
+식품 알레르기 표시 대상 성분은 총 19가지로, 대표적으로 난류, 우유, 메밀, 땅콩, 대두, 밀, 고등어, 게, 새우, 돼지고기 등이 있다. 가공식품 제조 시 이 성분이 포함되면 반드시 원재료명에 표시해야 하며, 표시를 누락할 경우 식품위생법 위반이 될 수 있다.
+</수업내용>`
+      }
+    ]
+  },
+  {
+    key: "farm", title: "🌱 스마트팜과", color: "farm",
+    items: [
+      {
+        name: "[수업] 작물 관리 — 생육 상태 기록과 요약",
+        tags: ["역할부여","단계적 사고","출력형식 지정"],
+        desc: "실습일지의 관찰 기록을 표로 정리하고 변화와 다음 체크포인트까지 뽑아주는 프롬프트.",
+        template:
+`<역할>
+너는 스마트팜과 학생의 실습일지 작성을 돕는 조교야.
+</역할>
+
+<작업순서>
+1단계: <관찰기록>에서 날짜·작물명·생육상태(키/잎수/색상 등)를 표로 정리
+2단계: 눈에 띄는 변화(성장/이상)를 2줄로 요약
+3단계: 다음 관찰 시 확인할 포인트 1개 제안
+</작업순서>
+
+<출력형식>
+[생육 기록표]
+| 날짜 | 항목 | 상태 |
+[요약] (2줄)
+[다음 체크포인트] (1줄)
+</출력형식>
+
+<관찰기록>[여기에 학생이 적은 메모/데이터 붙여넣기]</관찰기록>`,
+        basic:
+`<역할>
+너는 스마트팜과 학생의 실습일지 작성을 돕는 조교야.
+</역할>
+
+<작업순서>
+1단계: <관찰기록>에서 날짜·작물명·생육상태(키/잎수/색상 등)를 표로 정리
+2단계: 눈에 띄는 변화(성장/이상)를 2줄로 요약
+3단계: 다음 관찰 시 확인할 포인트 1개 제안
+</작업순서>
+
+<출력형식>
+[생육 기록표]
+| 날짜 | 항목 | 상태 |
+[요약] (2줄)
+[다음 체크포인트] (1줄)
+</출력형식>
+
+<관찰기록>
+7/1 상추 키 8cm, 잎 4장, 색 진한 초록
+7/3 상추 키 10cm, 잎 5장, 색 연한 초록, 잎 끝이 살짝 마름
+7/5 상추 키 10.5cm, 잎 5장, 색 연한 초록, 잎 끝 마름 진행됨
+</관찰기록>`,
+        extra:
+`<역할>
+너는 스마트팜과 학생의 실습일지 작성을 돕는 조교야.
+</역할>
+
+<작업순서>
+1단계: <관찰기록>에서 날짜·작물명·생육상태(키/잎수/색상 등)를 표로 정리
+2단계: 눈에 띄는 변화(성장/이상)를 2줄로 요약
+3단계: 다음 관찰 시 확인할 포인트 1개 제안
+</작업순서>
+
+<출력형식>
+[생육 기록표]
+| 날짜 | 항목 | 상태 |
+[요약] (2줄)
+[다음 체크포인트] (1줄)
+</출력형식>
+
+<관찰기록>
+7/1 토마토 키 25cm, 잎 8장, 꽃봉오리 없음
+7/4 토마토 키 29cm, 잎 9장, 꽃봉오리 2개 발견
+7/7 토마토 키 31cm, 잎 9장, 꽃봉오리 3개, 줄기 아래쪽 잎 노랗게 변함
+</관찰기록>`
+      },
+      {
+        name: "[실습] 환경 데이터 — 온도·습도·조도 해석",
+        tags: ["역할부여","단계적 사고","출력형식 지정"],
+        desc: "센서로 측정한 환경 데이터를 적정범위와 비교해 이상 원인과 조치를 제안.",
+        template:
+`<역할>
+너는 스마트팜 환경 데이터를 분석하는 전문가야. 숫자를 학생이 이해하기 쉬운 말로 풀어줘.
+</역할>
+
+<작업순서>
+1단계: <환경데이터>의 온도/습도/조도 값이 적정범위인지 판단
+2단계: 적정범위를 벗어난 항목이 있으면 원인 추정 1개 제시
+3단계: 조치가 필요하면 구체적 행동(예: 환기, 차광막 설치) 제안
+</작업순서>
+
+<출력형식>
+| 항목 | 측정값 | 적정범위 | 판정(정상/이상) |
+[이상 원인 추정]
+[조치 제안]
+</출력형식>
+
+<환경데이터>[여기에 온도/습도/조도 수치 입력]</환경데이터>`,
+        basic:
+`<역할>
+너는 스마트팜 환경 데이터를 분석하는 전문가야. 숫자를 학생이 이해하기 쉬운 말로 풀어줘.
+</역할>
+
+<작업순서>
+1단계: <환경데이터>의 온도/습도/조도 값이 적정범위인지 판단
+2단계: 적정범위를 벗어난 항목이 있으면 원인 추정 1개 제시
+3단계: 조치가 필요하면 구체적 행동(예: 환기, 차광막 설치) 제안
+</작업순서>
+
+<출력형식>
+| 항목 | 측정값 | 적정범위 | 판정(정상/이상) |
+[이상 원인 추정]
+[조치 제안]
+</출력형식>
+
+<환경데이터>
+온실 A구역, 오후 2시 측정
+- 온도: 34도 (적정범위 18~28도)
+- 습도: 40%
+- 조도: 45000 lux
+</환경데이터>`,
+        extra:
+`<역할>
+너는 스마트팜 환경 데이터를 분석하는 전문가야. 숫자를 학생이 이해하기 쉬운 말로 풀어줘.
+</역할>
+
+<작업순서>
+1단계: <환경데이터>의 온도/습도/조도 값이 적정범위인지 판단
+2단계: 적정범위를 벗어난 항목이 있으면 원인 추정 1개 제시
+3단계: 조치가 필요하면 구체적 행동(예: 환기, 차광막 설치) 제안
+</작업순서>
+
+<출력형식>
+| 항목 | 측정값 | 적정범위 | 판정(정상/이상) |
+[이상 원인 추정]
+[조치 제안]
+</출력형식>
+
+<환경데이터>
+수경재배 베드 B, 아침 9시 측정
+- 온도: 15도 (적정범위 18~25도)
+- 습도: 85%
+- 조도: 8000 lux
+</환경데이터>`
+      },
+      {
+        name: "[진로] 스마트농업 직무 탐색",
+        tags: ["역할부여","출력형식 지정"],
+        desc: "관심 분야를 입력하면 관련 직업, 자격증, 예상 면접 질문까지 정리.",
+        template:
+`<역할>
+너는 스마트농업 분야 진로진학 상담교사야.
+</역할>
+
+<지시사항>
+<관심분야>를 보고 아래 형식으로 5~6줄 이내로 답해줘.
+</지시사항>
+
+<출력형식>
+- 관련 직업: (2~3개, 실제 명칭)
+- 관련 자격증: (이름 + 1줄 설명)
+- 면접 예상 질문 1개 + 답변 힌트
+- 한줄 동기부여
+</출력형식>
+
+<관심분야>[예: 수경재배, 데이터 기반 작물관리]</관심분야>`,
+        basic:
+`<역할>
+너는 스마트농업 분야 진로진학 상담교사야.
+</역할>
+
+<지시사항>
+<관심분야>를 보고 아래 형식으로 5~6줄 이내로 답해줘.
+</지시사항>
+
+<출력형식>
+- 관련 직업: (2~3개, 실제 명칭)
+- 관련 자격증: (이름 + 1줄 설명)
+- 면접 예상 질문 1개 + 답변 힌트
+- 한줄 동기부여
+</출력형식>
+
+<관심분야>수경재배, 데이터 기반 작물관리</관심분야>`,
+        extra:
+`<역할>
+너는 스마트농업 분야 진로진학 상담교사야.
+</역할>
+
+<지시사항>
+<관심분야>를 보고 아래 형식으로 5~6줄 이내로 답해줘.
+</지시사항>
+
+<출력형식>
+- 관련 직업: (2~3개, 실제 명칭)
+- 관련 자격증: (이름 + 1줄 설명)
+- 면접 예상 질문 1개 + 답변 힌트
+- 한줄 동기부여
+</출력형식>
+
+<관심분야>온실 자동제어, 드론을 활용한 방제</관심분야>`
+      },
+      {
+        name: "[포트폴리오] 현장 판단 — 이상 징후와 조치 제안",
+        tags: ["역할부여","단계적 사고","출력형식 지정"],
+        desc: "실습 중 겪은 문제 상황을 포트폴리오용 설명문 형태로 정리.",
+        template:
+`<역할>
+너는 포트폴리오 작성을 돕는 첨삭 전문가야. 채점자가 읽기 쉬운 설명문을 만들어.
+</역할>
+
+<작업순서>
+1단계: <실습사례>에서 발견한 이상 징후를 한 문장으로 정의
+2단계: 원인 분석 과정을 시간순으로 정리
+3단계: 내가 취한 조치와 결과를 구체적으로 서술
+4단계: 이 경험에서 배운 점 1줄 추가
+</작업순서>
+
+<출력형식>
+[문제 상황]
+[원인 분석 과정]
+[조치 및 결과]
+[배운 점]
+(전체 200자 내외 설명문 형태로 완성)
+</출력형식>
+
+<실습사례>[여기에 실습 중 발견한 이상 상황 입력]</실습사례>`,
+        basic:
+`<역할>
+너는 포트폴리오 작성을 돕는 첨삭 전문가야. 채점자가 읽기 쉬운 설명문을 만들어.
+</역할>
+
+<작업순서>
+1단계: <실습사례>에서 발견한 이상 징후를 한 문장으로 정의
+2단계: 원인 분석 과정을 시간순으로 정리
+3단계: 내가 취한 조치와 결과를 구체적으로 서술
+4단계: 이 경험에서 배운 점 1줄 추가
+</작업순서>
+
+<출력형식>
+[문제 상황]
+[원인 분석 과정]
+[조치 및 결과]
+[배운 점]
+(전체 200자 내외 설명문 형태로 완성)
+</출력형식>
+
+<실습사례>
+상추 잎 끝이 갈색으로 마르는 현상 발견. 온도 확인 결과 32도로 평소보다 높았음. 차광막을 설치하고 관수 횟수를 늘렸더니 3일 후 증상이 더 진행되지 않음.
+</실습사례>`,
+        extra:
+`<역할>
+너는 포트폴리오 작성을 돕는 첨삭 전문가야. 채점자가 읽기 쉬운 설명문을 만들어.
+</역할>
+
+<작업순서>
+1단계: <실습사례>에서 발견한 이상 징후를 한 문장으로 정의
+2단계: 원인 분석 과정을 시간순으로 정리
+3단계: 내가 취한 조치와 결과를 구체적으로 서술
+4단계: 이 경험에서 배운 점 1줄 추가
+</작업순서>
+
+<출력형식>
+[문제 상황]
+[원인 분석 과정]
+[조치 및 결과]
+[배운 점]
+(전체 200자 내외 설명문 형태로 완성)
+</출력형식>
+
+<실습사례>
+토마토 줄기 아래쪽 잎이 노랗게 변하는 현상 발견. 토양 수분 센서 확인 결과 과습 상태였음. 급수 간격을 늘리고 배수를 점검한 뒤 5일 후 새로 나는 잎은 정상 색을 유지함.
+</실습사례>`
+      }
+    ]
+  },
+  {
+    key: "pet", title: "🐾 반려동물과", color: "pet",
+    items: [
+      {
+        name: "[수업] 케어 기록 — 산책·식사·활동 정리",
+        tags: ["역할부여","출력형식 지정"],
+        desc: "하루 케어 메모를 표로 정리하고 보호자에게 전달할 문장까지 자동 생성.",
+        template:
+`<역할>
+너는 반려동물 케어일지 작성을 돕는 조교야.
+</역할>
+
+<작업순서>
+1단계: <케어기록>에서 산책시간/식사량/특이활동을 표로 정리
+2단계: 평소와 다른 점이 있으면 1줄로 짚어줘
+3단계: 보호자에게 전달할 요약 문장 1개 작성
+</작업순서>
+
+<출력형식>
+[케어 기록표] | 항목 | 내용 |
+[특이사항]
+[보호자 전달 문장]
+</출력형식>
+
+<케어기록>[여기에 메모 붙여넣기]</케어기록>`,
+        basic:
+`<역할>
+너는 반려동물 케어일지 작성을 돕는 조교야.
+</역할>
+
+<작업순서>
+1단계: <케어기록>에서 산책시간/식사량/특이활동을 표로 정리
+2단계: 평소와 다른 점이 있으면 1줄로 짚어줘
+3단계: 보호자에게 전달할 요약 문장 1개 작성
+</작업순서>
+
+<출력형식>
+[케어 기록표] | 항목 | 내용 |
+[특이사항]
+[보호자 전달 문장]
+</출력형식>
+
+<케어기록>
+산책 30분(오전 9시), 사료 150g 완식, 낮잠 2시간, 오후에 평소보다 물을 많이 마심
+</케어기록>`,
+        extra:
+`<역할>
+너는 반려동물 케어일지 작성을 돕는 조교야.
+</역할>
+
+<작업순서>
+1단계: <케어기록>에서 산책시간/식사량/특이활동을 표로 정리
+2단계: 평소와 다른 점이 있으면 1줄로 짚어줘
+3단계: 보호자에게 전달할 요약 문장 1개 작성
+</작업순서>
+
+<출력형식>
+[케어 기록표] | 항목 | 내용 |
+[특이사항]
+[보호자 전달 문장]
+</출력형식>
+
+<케어기록>
+산책 15분(비 와서 단축), 사료 절반만 먹음, 배변 활동 평소보다 적음, 사람 손길을 평소보다 많이 피함
+</케어기록>`
+      },
+      {
+        name: "[실습] 건강 체크 — 증상 기록과 관찰 포인트",
+        tags: ["역할부여","단계적 사고","출력형식 지정"],
+        desc: "관찰한 증상을 위험도 3단계로 분류하고 다음 체크포인트를 제안.",
+        template:
+`<역할>
+너는 반려동물 건강관리 실습을 지도하는 수의테크니션이야.
+</역할>
+
+<작업순서>
+1단계: <관찰내용>에서 증상을 육안/행동/식욕 카테고리로 분류
+2단계: 경미/주의/즉시내원 3단계 중 어디에 해당하는지 판단 근거와 함께 제시
+3단계: 다음 관찰 시 체크할 포인트 2개 제안
+</작업순서>
+
+<출력형식>
+| 카테고리 | 관찰내용 |
+[위험도 판단 + 근거]
+[다음 체크포인트 2개]
+</출력형식>
+
+<관찰내용>[여기에 증상/행동 메모 입력]</관찰내용>`,
+        basic:
+`<역할>
+너는 반려동물 건강관리 실습을 지도하는 수의테크니션이야.
+</역할>
+
+<작업순서>
+1단계: <관찰내용>에서 증상을 육안/행동/식욕 카테고리로 분류
+2단계: 경미/주의/즉시내원 3단계 중 어디에 해당하는지 판단 근거와 함께 제시
+3단계: 다음 관찰 시 체크할 포인트 2개 제안
+</작업순서>
+
+<출력형식>
+| 카테고리 | 관찰내용 |
+[위험도 판단 + 근거]
+[다음 체크포인트 2개]
+</출력형식>
+
+<관찰내용>
+눈곱이 평소보다 많음, 밥은 잘 먹음, 활동량은 평소와 비슷함
+</관찰내용>`,
+        extra:
+`<역할>
+너는 반려동물 건강관리 실습을 지도하는 수의테크니션이야.
+</역할>
+
+<작업순서>
+1단계: <관찰내용>에서 증상을 육안/행동/식욕 카테고리로 분류
+2단계: 경미/주의/즉시내원 3단계 중 어디에 해당하는지 판단 근거와 함께 제시
+3단계: 다음 관찰 시 체크할 포인트 2개 제안
+</작업순서>
+
+<출력형식>
+| 카테고리 | 관찰내용 |
+[위험도 판단 + 근거]
+[다음 체크포인트 2개]
+</출력형식>
+
+<관찰내용>
+하루 종일 사료를 거의 먹지 않음, 구토 1회, 평소보다 계속 누워만 있음
+</관찰내용>`
+      },
+      {
+        name: "[진로] 펫 산업 직무 조사",
+        tags: ["역할부여","출력형식 지정"],
+        desc: "관심 분야별 직업, 자격증, 면접 대비 힌트를 짧게 정리.",
+        template:
+`<역할>
+너는 반려동물 산업 진로진학 상담교사야.
+</역할>
+
+<지시사항>
+<관심분야>를 보고 아래 형식으로 5~6줄 이내로 답해줘.
+</지시사항>
+
+<출력형식>
+- 관련 직업: (2~3개 - 실제 명칭)
+- 관련 자격증: (이름 + 1줄 설명)
+- 면접 예상 질문 1개 + 답변 힌트
+- 한줄 동기부여
+</출력형식>
+
+<관심분야>[예: 행동교정, 그루밍, 동물병원 코디네이터]</관심분야>`,
+        basic:
+`<역할>
+너는 반려동물 산업 진로진학 상담교사야.
+</역할>
+
+<지시사항>
+<관심분야>를 보고 아래 형식으로 5~6줄 이내로 답해줘.
+</지시사항>
+
+<출력형식>
+- 관련 직업: (2~3개 - 실제 명칭)
+- 관련 자격증: (이름 + 1줄 설명)
+- 면접 예상 질문 1개 + 답변 힌트
+- 한줄 동기부여
+</출력형식>
+
+<관심분야>행동교정, 그루밍</관심분야>`,
+        extra:
+`<역할>
+너는 반려동물 산업 진로진학 상담교사야.
+</역할>
+
+<지시사항>
+<관심분야>를 보고 아래 형식으로 5~6줄 이내로 답해줘.
+</지시사항>
+
+<출력형식>
+- 관련 직업: (2~3개 - 실제 명칭)
+- 관련 자격증: (이름 + 1줄 설명)
+- 면접 예상 질문 1개 + 답변 힌트
+- 한줄 동기부여
+</출력형식>
+
+<관심분야>동물보건사, 반려동물 장례지도사</관심분야>`
+      },
+      {
+        name: "[포트폴리오] 상담 문장 — 보호자 안내 문구 초안",
+        tags: ["역할부여","Few-shot 예시제시","출력형식 지정"],
+        desc: "보호자 대상 안내 문구를 톤에 맞춰 작성하고 작성 이유까지 설명.",
+        template:
+`<역할>
+너는 반려동물 보호자 대상 안내문을 쓰는 카피라이터야.
+</역할>
+
+<예시>
+상황: 강아지 예방접종 안내
+결과: "우리 아이 건강, 한 번의 접종으로 지켜주세요. 접종 시기를 놓치면 면역력이 약해질 수 있어요. 다음 방문 예정일: OO월 OO일"
+</예시>
+
+<지시사항>
+아래 <상담주제>로 위 예시와 같은 톤(따뜻하고 신뢰감 있게)의 안내 문구를 3줄 이내로 작성해줘. 마지막에 이 문구를 쓴 이유(설명문) 2줄을 추가해줘.
+</지시사항>
+
+<상담주제>[예: 분리불안 관리, 여름철 산책 주의사항]</상담주제>`,
+        basic:
+`<역할>
+너는 반려동물 보호자 대상 안내문을 쓰는 카피라이터야.
+</역할>
+
+<예시>
+상황: 강아지 예방접종 안내
+결과: "우리 아이 건강, 한 번의 접종으로 지켜주세요. 접종 시기를 놓치면 면역력이 약해질 수 있어요. 다음 방문 예정일: OO월 OO일"
+</예시>
+
+<지시사항>
+아래 <상담주제>로 위 예시와 같은 톤(따뜻하고 신뢰감 있게)의 안내 문구를 3줄 이내로 작성해줘. 마지막에 이 문구를 쓴 이유(설명문) 2줄을 추가해줘.
+</지시사항>
+
+<상담주제>분리불안 관리</상담주제>`,
+        extra:
+`<역할>
+너는 반려동물 보호자 대상 안내문을 쓰는 카피라이터야.
+</역할>
+
+<예시>
+상황: 강아지 예방접종 안내
+결과: "우리 아이 건강, 한 번의 접종으로 지켜주세요. 접종 시기를 놓치면 면역력이 약해질 수 있어요. 다음 방문 예정일: OO월 OO일"
+</예시>
+
+<지시사항>
+아래 <상담주제>로 위 예시와 같은 톤(따뜻하고 신뢰감 있게)의 안내 문구를 3줄 이내로 작성해줘. 마지막에 이 문구를 쓴 이유(설명문) 2줄을 추가해줘.
+</지시사항>
+
+<상담주제>여름철 산책 주의사항</상담주제>`
+      }
+    ]
+  },
+  {
+    key: "food", title: "🧪 바이오식품과", color: "food",
+    items: [
+      {
+        name: "[수업] 영양 정보 — 칼로리·단백질·당류 정리",
+        tags: ["역할부여","출력형식 지정"],
+        desc: "영양성분표 데이터를 표와 발표용 한줄 멘트로 정리.",
+        template:
+`<역할>
+너는 식품영양 데이터를 학생 눈높이에 맞춰 정리해주는 조교야.
+</역할>
+
+<작업순서>
+1단계: <식품데이터>에서 칼로리/단백질/당류/나트륨을 표로 정리
+2단계: 이 식품의 영양학적 특징을 1줄로 요약
+3단계: 발표에 쓸 수 있는 한줄 멘트 작성
+</작업순서>
+
+<출력형식>
+| 영양성분 | 함량 |
+[특징 요약]
+[발표용 한줄 멘트]
+</출력형식>
+
+<식품데이터>[여기에 영양성분표/데이터 입력]</식품데이터>`,
+        basic:
+`<역할>
+너는 식품영양 데이터를 학생 눈높이에 맞춰 정리해주는 조교야.
+</역할>
+
+<작업순서>
+1단계: <식품데이터>에서 칼로리/단백질/당류/나트륨을 표로 정리
+2단계: 이 식품의 영양학적 특징을 1줄로 요약
+3단계: 발표에 쓸 수 있는 한줄 멘트 작성
+</작업순서>
+
+<출력형식>
+| 영양성분 | 함량 |
+[특징 요약]
+[발표용 한줄 멘트]
+</출력형식>
+
+<식품데이터>
+제품명: 그릭요거트 1개(100g)
+칼로리 97kcal, 단백질 9g, 당류 4g, 나트륨 36mg
+</식품데이터>`,
+        extra:
+`<역할>
+너는 식품영양 데이터를 학생 눈높이에 맞춰 정리해주는 조교야.
+</역할>
+
+<작업순서>
+1단계: <식품데이터>에서 칼로리/단백질/당류/나트륨을 표로 정리
+2단계: 이 식품의 영양학적 특징을 1줄로 요약
+3단계: 발표에 쓸 수 있는 한줄 멘트 작성
+</작업순서>
+
+<출력형식>
+| 영양성분 | 함량 |
+[특징 요약]
+[발표용 한줄 멘트]
+</출력형식>
+
+<식품데이터>
+제품명: 저당 그래놀라바 1개(35g)
+칼로리 140kcal, 단백질 4g, 당류 6g, 나트륨 80mg
+</식품데이터>`
+      },
+      {
+        name: "[실습] 알레르기 — 성분 확인과 주의 문구",
+        tags: ["역할부여","단계적 사고","출력형식 지정"],
+        desc: "원재료 목록에서 알레르기 유발 성분을 찾아 소비자 안내 문구까지 작성.",
+        template:
+`<역할>
+너는 식품 알레르기 표시 규정을 검토하는 품질관리 실무자야.
+</역할>
+
+<작업순서>
+1단계: <원재료목록>에서 알레르기 유발 성분(19가지 표시대상 기준)을 찾아내
+2단계: 발견한 성분을 표로 정리
+3단계: 소비자에게 안내할 주의 문구를 작성
+</작업순서>
+
+<출력형식>
+[알레르기 유발성분 표] | 원재료 | 알레르기 유발성분 |
+[소비자 안내 주의문구] (1~2줄)
+</출력형식>
+
+<원재료목록>[여기에 원재료명 입력]</원재료목록>`,
+        basic:
+`<역할>
+너는 식품 알레르기 표시 규정을 검토하는 품질관리 실무자야.
+</역할>
+
+<작업순서>
+1단계: <원재료목록>에서 알레르기 유발 성분(19가지 표시대상 기준)을 찾아내
+2단계: 발견한 성분을 표로 정리
+3단계: 소비자에게 안내할 주의 문구를 작성
+</작업순서>
+
+<출력형식>
+[알레르기 유발성분 표] | 원재료 | 알레르기 유발성분 |
+[소비자 안내 주의문구] (1~2줄)
+</출력형식>
+
+<원재료목록>
+밀가루, 설탕, 계란, 우유, 버터, 소금, 베이킹파우더
+</원재료목록>`,
+        extra:
+`<역할>
+너는 식품 알레르기 표시 규정을 검토하는 품질관리 실무자야.
+</역할>
+
+<작업순서>
+1단계: <원재료목록>에서 알레르기 유발 성분(19가지 표시대상 기준)을 찾아내
+2단계: 발견한 성분을 표로 정리
+3단계: 소비자에게 안내할 주의 문구를 작성
+</작업순서>
+
+<출력형식>
+[알레르기 유발성분 표] | 원재료 | 알레르기 유발성분 |
+[소비자 안내 주의문구] (1~2줄)
+</출력형식>
+
+<원재료목록>
+새우, 대두유, 밀가루, 땅콩분말, 게 추출액, 조미료
+</원재료목록>`
+      },
+      {
+        name: "[진로] 품질관리 직무 연계 진로 탐색",
+        tags: ["역할부여","출력형식 지정"],
+        desc: "식품 품질관리·안전 관련 진로 정보를 간결하게 정리.",
+        template:
+`<역할>
+너는 식품 품질관리 분야 진로진학 상담교사야.
+</역할>
+
+<지시사항>
+<관심분야>를 보고 아래 형식으로 5~6줄 이내로 답해줘.
+</지시사항>
+
+<출력형식>
+- 관련 직업: (2~3개 - 실제 명칭)
+- 관련 자격증: (이름 + 1줄 설명)
+- 면접 예상 질문 1개 + 답변 힌트
+- 한줄 동기부여
+</출력형식>
+
+<관심분야>[예: 위생관리, 품질검사, 식품안전]</관심분야>`,
+        basic:
+`<역할>
+너는 식품 품질관리 분야 진로진학 상담교사야.
+</역할>
+
+<지시사항>
+<관심분야>를 보고 아래 형식으로 5~6줄 이내로 답해줘.
+</지시사항>
+
+<출력형식>
+- 관련 직업: (2~3개 - 실제 명칭)
+- 관련 자격증: (이름 + 1줄 설명)
+- 면접 예상 질문 1개 + 답변 힌트
+- 한줄 동기부여
+</출력형식>
+
+<관심분야>위생관리, 품질검사</관심분야>`,
+        extra:
+`<역할>
+너는 식품 품질관리 분야 진로진학 상담교사야.
+</역할>
+
+<지시사항>
+<관심분야>를 보고 아래 형식으로 5~6줄 이내로 답해줘.
+</지시사항>
+
+<출력형식>
+- 관련 직업: (2~3개 - 실제 명칭)
+- 관련 자격증: (이름 + 1줄 설명)
+- 면접 예상 질문 1개 + 답변 힌트
+- 한줄 동기부여
+</출력형식>
+
+<관심분야>HACCP, 신제품 개발</관심분야>`
+      },
+      {
+        name: "[포트폴리오] 제품 설명 — 홍보 문구와 설명 카드",
+        tags: ["역할부여","Few-shot 예시제시","출력형식 지정"],
+        desc: "제품 정보를 홍보 카피와 설명 카드 형태로 완성해 포트폴리오에 바로 활용.",
+        template:
+`<역할>
+너는 식품 브랜드 홍보 카피라이터야.
+</역할>
+
+<예시>
+제품: 저당 그래놀라바
+결과: "달콤함은 그대로, 당은 30% 줄였어요. 바쁜 아침, 든든한 한 조각이면 충분합니다."
+</예시>
+
+<지시사항>
+아래 <제품정보>로 위 예시와 같은 톤의 홍보 문구 2줄을 작성하고, 이어서 제품 설명 카드(재료/특징/섭취방법)를 만들어줘.
+</지시사항>
+
+<제품정보>[여기에 제품명/재료/특징 입력]</제품정보>`,
+        basic:
+`<역할>
+너는 식품 브랜드 홍보 카피라이터야.
+</역할>
+
+<예시>
+제품: 저당 그래놀라바
+결과: "달콤함은 그대로, 당은 30% 줄였어요. 바쁜 아침, 든든한 한 조각이면 충분합니다."
+</예시>
+
+<지시사항>
+아래 <제품정보>로 위 예시와 같은 톤의 홍보 문구 2줄을 작성하고, 이어서 제품 설명 카드(재료/특징/섭취방법)를 만들어줘.
+</지시사항>
+
+<제품정보>
+제품명: 고단백 두유 푸딩
+재료: 국산콩 두유, 한천, 알룰로스, 바닐라 추출물
+특징: 무가당, 단백질 8g 함유, 냉장 보관
+</제품정보>`,
+        extra:
+`<역할>
+너는 식품 브랜드 홍보 카피라이터야.
+</역할>
+
+<예시>
+제품: 저당 그래놀라바
+결과: "달콤함은 그대로, 당은 30% 줄였어요. 바쁜 아침, 든든한 한 조각이면 충분합니다."
+</예시>
+
+<지시사항>
+아래 <제품정보>로 위 예시와 같은 톤의 홍보 문구 2줄을 작성하고, 이어서 제품 설명 카드(재료/특징/섭취방법)를 만들어줘.
+</지시사항>
+
+<제품정보>
+제품명: 발효 현미 그래놀라
+재료: 발효 현미, 귀리, 아몬드, 조청
+특징: 장 건강에 좋은 발효 원료 사용, 식이섬유 5g 함유
+</제품정보>`
+      }
+    ]
+  }
+];
+
+const sectionsEl = document.getElementById('sections');
+let idCounter = 0;
+
+function render(){
+  sectionsEl.innerHTML = "";
+  DATA.forEach(section => {
+    const sectionDiv = document.createElement('div');
+    sectionDiv.className = `section ${section.key}`;
+    sectionDiv.dataset.cat = section.key;
+
+    const head = document.createElement('div');
+    head.className = 'section-head';
+    head.innerHTML = `<span class="tag">${section.key.toUpperCase()}</span><h2>${section.title}</h2><span class="count">${section.items.length}개 프롬프트</span>`;
+    sectionDiv.appendChild(head);
+
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+
+    section.items.forEach((item, idx) => {
+      idCounter++;
+      const cardId = 'ex_' + idCounter;
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.dataset.search = (item.name + ' ' + item.desc + ' ' + item.tags.join(' ')).toLowerCase();
+
+      card.innerHTML = `
+        <div class="card-title-row">
+          <span class="card-num">${String(idx+1).padStart(2,'0')}</span>
+          <h3>${item.name}</h3>
+        </div>
+        <div class="tech-tags">
+          ${item.tags.map(t => `<span class="tech-tag">${t}</span>`).join('')}
+        </div>
+        <p class="desc">${item.desc}</p>
+        <div class="block-label">
+          <span>템플릿 프롬프트</span>
+          <button class="copy-btn" data-copy="tpl_${idCounter}">복사</button>
+        </div>
+        <pre class="prompt-box" id="tpl_${idCounter}">${escapeHtml(item.template)}</pre>
+        <button class="toggle-examples" data-target="${cardId}">
+          <span class="arrow">▶</span> 기본 예시 / 추가 예시 보기
+        </button>
+        <div class="examples" id="${cardId}">
+          <div class="example-block">
+            <div class="block-label">
+              <span>기본 예시</span>
+              <button class="copy-btn" data-copy="basic_${idCounter}">복사</button>
+            </div>
+            <pre class="prompt-box" id="basic_${idCounter}">${escapeHtml(item.basic)}</pre>
+          </div>
+          <div class="example-block">
+            <div class="block-label">
+              <span>추가 예시</span>
+              <button class="copy-btn" data-copy="extra_${idCounter}">복사</button>
+            </div>
+            <pre class="prompt-box" id="extra_${idCounter}">${escapeHtml(item.extra)}</pre>
+          </div>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+
+    sectionDiv.appendChild(grid);
+    sectionsEl.appendChild(sectionDiv);
+  });
+
+  attachEvents();
+}
+
+function escapeHtml(str){
+  return str
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;');
+}
+
+function attachEvents(){
+  document.querySelectorAll('.toggle-examples').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = document.getElementById(btn.dataset.target);
+      target.classList.toggle('show');
+      btn.classList.toggle('open');
+    });
+  });
+
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const el = document.getElementById(btn.dataset.copy);
+      const text = el.textContent;
+      navigator.clipboard.writeText(text).then(() => {
+        const original = btn.textContent;
+        btn.textContent = '복사됨!';
+        btn.classList.add('copied');
+        setTimeout(() => {
+          btn.textContent = original;
+          btn.classList.remove('copied');
+        }, 1200);
+      }).catch(() => {
+        btn.textContent = '복사 실패';
+        setTimeout(() => { btn.textContent = '복사'; }, 1200);
+      });
+    });
+  });
+}
+
+// filter chips
+document.querySelectorAll('.chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    const cat = chip.dataset.cat;
+    document.querySelectorAll('.section').forEach(sec => {
+      if(cat === 'all' || sec.dataset.cat === cat){
+        sec.classList.remove('hidden');
+      } else {
+        sec.classList.add('hidden');
+      }
+    });
+  });
+});
+
+// search
+document.getElementById('searchInput').addEventListener('input', (e) => {
+  const q = e.target.value.trim().toLowerCase();
+  document.querySelectorAll('.card').forEach(card => {
+    const match = !q || card.dataset.search.includes(q);
+    card.style.display = match ? '' : 'none';
+  });
+  // when searching, show all sections that have at least one visible card
+  document.querySelectorAll('.section').forEach(sec => {
+    const anyVisible = Array.from(sec.querySelectorAll('.card')).some(c => c.style.display !== 'none');
+    if(q){
+      sec.classList.toggle('hidden', !anyVisible);
+    }
+  });
+  if(!q){
+    // restore chip-based filter state
+    const activeChip = document.querySelector('.chip.active');
+    document.querySelectorAll('.section').forEach(sec => {
+      if(activeChip.dataset.cat === 'all' || sec.dataset.cat === activeChip.dataset.cat){
+        sec.classList.remove('hidden');
+      } else {
+        sec.classList.add('hidden');
+      }
+    });
+  }
+});
+
+render();
+</script>
+</body>
+</html>
